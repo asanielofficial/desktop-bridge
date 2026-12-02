@@ -1,0 +1,630 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 1262c0d..fd4c78f 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -35,6 +35,93 @@
+             </intent-filter>
+         </activity>
+ 
++        <activity android:name="com.winlator.ExeOpenActivity"
++            android:theme="@style/AppThemeDark"
++            android:label="@string/exe_open_label"
++            android:exported="true"
++            android:excludeFromRecents="true"
++            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation">
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW"/>
++                <category android:name="android.intent.category.DEFAULT"/>
++                <data android:scheme="content"/>
++                <data android:scheme="file"/>
++                <data android:mimeType="application/x-msdownload"/>
++                <data android:mimeType="application/x-msdos-program"/>
++                <data android:mimeType="application/x-ms-dos-executable"/>
++                <data android:mimeType="application/x-dosexec"/>
++                <data android:mimeType="application/vnd.microsoft.portable-executable"/>
++                <data android:mimeType="application/x-msi"/>
++                <data android:mimeType="application/x-ms-installer"/>
++                <data android:mimeType="application/x-bat"/>
++                <data android:mimeType="application/x-msdos-batch"/>
++                <data android:mimeType="application/octet-stream"/>
++            </intent-filter>
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW"/>
++                <category android:name="android.intent.category.DEFAULT"/>
++                <data android:scheme="content"/>
++                <data android:scheme="file"/>
++                <data android:host="*"/>
++                <data android:mimeType="*/*"/>
++                <data android:pathPattern=".*\\.exe"/>
++                <data android:pathPattern=".*\\..*\\.exe"/>
++                <data android:pathPattern=".*\\..*\\..*\\.exe"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.exe"/>
++                <data android:pathPattern=".*\\.EXE"/>
++                <data android:pathPattern=".*\\..*\\.EXE"/>
++                <data android:pathPattern=".*\\..*\\..*\\.EXE"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.EXE"/>
++                <data android:pathPattern=".*\\.msi"/>
++                <data android:pathPattern=".*\\..*\\.msi"/>
++                <data android:pathPattern=".*\\..*\\..*\\.msi"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.msi"/>
++                <data android:pathPattern=".*\\.MSI"/>
++                <data android:pathPattern=".*\\..*\\.MSI"/>
++                <data android:pathPattern=".*\\..*\\..*\\.MSI"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.MSI"/>
++                <data android:pathPattern=".*\\.bat"/>
++                <data android:pathPattern=".*\\..*\\.bat"/>
++                <data android:pathPattern=".*\\..*\\..*\\.bat"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.bat"/>
++                <data android:pathPattern=".*\\.BAT"/>
++                <data android:pathPattern=".*\\..*\\.BAT"/>
++                <data android:pathPattern=".*\\..*\\..*\\.BAT"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.BAT"/>
++            </intent-filter>
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW"/>
++                <category android:name="android.intent.category.DEFAULT"/>
++                <data android:scheme="content"/>
++                <data android:scheme="file"/>
++                <data android:host="*"/>
++                <data android:pathPattern=".*\\.exe"/>
++                <data android:pathPattern=".*\\..*\\.exe"/>
++                <data android:pathPattern=".*\\..*\\..*\\.exe"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.exe"/>
++                <data android:pathPattern=".*\\.EXE"/>
++                <data android:pathPattern=".*\\..*\\.EXE"/>
++                <data android:pathPattern=".*\\..*\\..*\\.EXE"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.EXE"/>
++                <data android:pathPattern=".*\\.msi"/>
++                <data android:pathPattern=".*\\..*\\.msi"/>
++                <data android:pathPattern=".*\\..*\\..*\\.msi"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.msi"/>
++                <data android:pathPattern=".*\\.MSI"/>
++                <data android:pathPattern=".*\\..*\\.MSI"/>
++                <data android:pathPattern=".*\\..*\\..*\\.MSI"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.MSI"/>
++                <data android:pathPattern=".*\\.bat"/>
++                <data android:pathPattern=".*\\..*\\.bat"/>
++                <data android:pathPattern=".*\\..*\\..*\\.bat"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.bat"/>
++                <data android:pathPattern=".*\\.BAT"/>
++                <data android:pathPattern=".*\\..*\\.BAT"/>
++                <data android:pathPattern=".*\\..*\\..*\\.BAT"/>
++                <data android:pathPattern=".*\\..*\\..*\\..*\\.BAT"/>
++            </intent-filter>
++        </activity>
++
+         <activity android:name="com.winlator.XServerDisplayActivity"
+             android:exported="false"
+             android:theme="@style/AppThemeFullscreenDark"
+diff --git a/app/src/main/java/com/winlator/ExeOpenActivity.java b/app/src/main/java/com/winlator/ExeOpenActivity.java
+new file mode 100644
+index 0000000..321a187
+--- /dev/null
++++ b/app/src/main/java/com/winlator/ExeOpenActivity.java
+@@ -0,0 +1,311 @@
++package com.winlator;
++
++import android.Manifest;
++import android.content.Intent;
++import android.content.pm.PackageManager;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Bundle;
++import android.os.Environment;
++import android.os.ParcelFileDescriptor;
++import android.provider.DocumentsContract;
++import android.provider.OpenableColumns;
++import android.system.Os;
++
++import androidx.annotation.NonNull;
++import androidx.appcompat.app.AlertDialog;
++import androidx.appcompat.app.AppCompatActivity;
++import androidx.core.app.ActivityCompat;
++import androidx.core.content.ContextCompat;
++
++import com.winlator.container.Container;
++import com.winlator.container.ContainerManager;
++import com.winlator.container.Drive;
++import com.winlator.core.AppUtils;
++import com.winlator.core.LocaleHelper;
++import com.winlator.core.PreloaderDialog;
++import com.winlator.xenvironment.RootFSInstaller;
++
++import org.json.JSONException;
++import org.json.JSONObject;
++
++import java.io.File;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.util.ArrayList;
++import java.util.Locale;
++import java.util.concurrent.Executors;
++
++/** Entry point for "Open with" on Windows programs. */
++public class ExeOpenActivity extends AppCompatActivity {
++    private static final int PERMISSION_REQUEST_CODE = 1;
++    private static final String EXTRA_DRIVE = "openWithDrive";
++    private final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
++    private Uri uri;
++
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        AppUtils.setActivityTheme(this);
++        super.onCreate(savedInstanceState);
++
++        uri = getIntent().getData();
++        if (uri == null) {
++            finish();
++            return;
++        }
++
++        if (XServerDisplayActivity.isRunning()) {
++            fail(R.string.exe_open_session_running);
++            return;
++        }
++
++        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
++            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE}, PERMISSION_REQUEST_CODE);
++        }
++        else prepareSystem();
++    }
++
++    @Override
++    protected void attachBaseContext(android.content.Context newBase) {
++        super.attachBaseContext(LocaleHelper.setSystemLocale(newBase));
++    }
++
++    @Override
++    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
++        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
++        if (requestCode != PERMISSION_REQUEST_CODE) return;
++        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) prepareSystem();
++        else finish();
++    }
++
++    private void prepareSystem() {
++        if (RootFSInstaller.isInstallNeeded(this)) {
++            RootFSInstaller.install(this, this::resolveFile);
++        }
++        else resolveFile();
++    }
++
++    private void resolveFile() {
++        String name = getDisplayName();
++        if (!isSupported(name)) {
++            fail(R.string.exe_open_unsupported);
++            return;
++        }
++
++        File file = findRealFile(name);
++        if (file != null) {
++            chooseContainer(file);
++        }
++        else {
++            new AlertDialog.Builder(this)
++                .setTitle(name)
++                .setMessage(R.string.exe_open_copy_warning)
++                .setPositiveButton(R.string.exe_open_copy, (d, w) -> copyFile(name))
++                .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
++                .setOnCancelListener((d) -> finish())
++                .show();
++        }
++    }
++
++    private static boolean isSupported(String name) {
++        String lower = name.toLowerCase(Locale.ENGLISH);
++        return lower.endsWith(".exe") || lower.endsWith(".msi") || lower.endsWith(".bat");
++    }
++
++    private String getDisplayName() {
++        String name = null;
++        if ("content".equals(uri.getScheme())) {
++            try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
++                if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
++            }
++            catch (Exception e) {}
++        }
++        if (name == null) name = uri.getLastPathSegment();
++        if (name == null) return "";
++        return name.substring(name.lastIndexOf('/') + 1);
++    }
++
++    /** Finds the file on shared storage, so that the files next to it stay reachable. */
++    private File findRealFile(String name) {
++        if ("file".equals(uri.getScheme())) return usable(uri.getPath(), name);
++
++        try {
++            if (DocumentsContract.isDocumentUri(this, uri)) {
++                String id = DocumentsContract.getDocumentId(uri);
++                if ("com.android.externalstorage.documents".equals(uri.getAuthority())) {
++                    String[] parts = id.split(":", 2);
++                    if (parts.length == 2) {
++                        String root = parts[0].equals("primary") ? Environment.getExternalStorageDirectory().getPath() : "/storage/"+parts[0];
++                        File file = usable(root+"/"+parts[1], name);
++                        if (file != null) return file;
++                    }
++                }
++                else if (id.startsWith("raw:")) {
++                    File file = usable(id.substring(4), name);
++                    if (file != null) return file;
++                }
++            }
++        }
++        catch (Exception e) {}
++
++        try (ParcelFileDescriptor fd = getContentResolver().openFileDescriptor(uri, "r")) {
++            if (fd != null) {
++                File file = usable(Os.readlink("/proc/self/fd/"+fd.getFd()), name);
++                if (file != null) return file;
++            }
++        }
++        catch (Exception e) {}
++
++        try (Cursor cursor = getContentResolver().query(uri, new String[]{"_data"}, null, null, null)) {
++            if (cursor != null && cursor.moveToFirst()) return usable(cursor.getString(0), name);
++        }
++        catch (Exception e) {}
++        return null;
++    }
++
++    private static File usable(String path, String name) {
++        // Drive lists are stored as "D:/pathE:/path", so a path cannot contain ':'
++        if (path == null || path.contains(":")) return null;
++        File file = new File(path);
++        return path.startsWith("/storage/") && file.getName().equals(name) && file.isFile() && file.canRead() ? file : null;
++    }
++
++    private void copyFile(String name) {
++        preloaderDialog.show(R.string.loading);
++        Executors.newSingleThreadExecutor().execute(() -> {
++            File dir = new File(AppUtils.DIRECTORY_DOWNLOADS, "Desktop-Bridge-Opened/"+System.currentTimeMillis());
++            File file = new File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
++            boolean success = dir.mkdirs();
++            if (success) {
++                try (InputStream in = getContentResolver().openInputStream(uri);
++                     OutputStream out = new FileOutputStream(file)) {
++                    byte[] buffer = new byte[65536];
++                    int length;
++                    while ((length = in.read(buffer)) != -1) out.write(buffer, 0, length);
++                }
++                catch (IOException | SecurityException | NullPointerException e) {
++                    success = false;
++                    file.delete();
++                }
++            }
++
++            final boolean copied = success;
++            runOnUiThread(() -> {
++                preloaderDialog.close();
++                if (copied) chooseContainer(file);
++                else fail(R.string.exe_open_failed);
++            });
++        });
++    }
++
++    /** Always asks before running: any app on the device can send this intent. */
++    private void chooseContainer(File file) {
++        if (isFinishing()) return;
++        ContainerManager manager = new ContainerManager(this);
++        ArrayList<Container> containers = manager.getContainers();
++        String title = getString(R.string.exe_open_title, file.getName());
++
++        AlertDialog.Builder builder = new AlertDialog.Builder(this)
++            .setTitle(title)
++            .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
++            .setOnCancelListener((d) -> finish());
++
++        if (containers.size() > 1) {
++            String[] names = new String[containers.size()];
++            for (int i = 0; i < names.length; i++) names[i] = containers.get(i).getName();
++            builder.setItems(names, (d, which) -> launch(containers.get(which), file));
++        }
++        else {
++            builder.setMessage(file.getPath());
++            builder.setPositiveButton(R.string.exe_open_run, (d, w) -> {
++                if (containers.isEmpty()) createContainer(manager, file);
++                else launch(containers.get(0), file);
++            });
++        }
++        builder.show();
++    }
++
++    private void createContainer(ContainerManager manager, File file) {
++        try {
++            JSONObject data = new JSONObject();
++            data.put("name", "Default");
++            preloaderDialog.show(R.string.creating_container);
++            manager.createContainerAsync(data, (container) -> {
++                preloaderDialog.close();
++                if (container != null) launch(container, file);
++                else fail(R.string.exe_open_failed);
++            });
++        }
++        catch (JSONException e) {
++            fail(R.string.exe_open_failed);
++        }
++    }
++
++    private void launch(Container container, File file) {
++        if (!mapDrive(container, file)) {
++            fail(R.string.exe_open_no_drive);
++            return;
++        }
++
++        Intent intent = new Intent(this, XServerDisplayActivity.class);
++        intent.putExtra("container_id", container.id);
++        intent.putExtra("exec_path", file.getPath());
++        startActivity(intent);
++        finish();
++    }
++
++    /** Makes sure one of the container's drives covers the file. */
++    private boolean mapDrive(Container container, File file) {
++        String path = file.getPath();
++        String ownLetter = container.getExtra(EXTRA_DRIVE);
++        StringBuilder others = new StringBuilder();
++        String used = "";
++        int count = 0;
++
++        for (Drive drive : container.drivesIterator()) {
++            if (path.startsWith(drive.path.replaceAll("/+$", "")+"/")) return true;
++            if (!drive.letter.equals(ownLetter)) {
++                others.append(drive.letter).append(':').append(drive.path);
++                used += drive.letter;
++                count++;
++            }
++        }
++
++        if (count >= Container.MAX_DRIVE_LETTERS) return false;
++
++        String letter = null;
++        for (char c = 'F'; c <= 'W' && letter == null; c++) {
++            if (used.indexOf(c) == -1) letter = String.valueOf(c);
++        }
++        if (letter == null) return false;
++
++        container.setDrives(others.append(letter).append(':').append(getDriveRoot(file)).toString());
++        container.putExtra(EXTRA_DRIVE, letter);
++        container.saveData();
++        return true;
++    }
++
++    /** The top-level folder holding the file, so programs in subfolders can reach sibling data. */
++    private static String getDriveRoot(File file) {
++        String path = file.getPath();
++        String primary = Environment.getExternalStorageDirectory().getPath();
++        String volume;
++        if (path.startsWith(primary+"/")) {
++            volume = primary;
++        }
++        else {
++            int end = path.indexOf('/', "/storage/".length());
++            if (end == -1) return file.getParent();
++            volume = path.substring(0, end);
++        }
++        int end = path.indexOf('/', volume.length() + 1);
++        return end != -1 ? path.substring(0, end) : volume;
++    }
++
++    private void fail(int messageResId) {
++        AppUtils.showToast(this, messageResId);
++        finish();
++    }
++}
+diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
+index 18acd68..242266e 100644
+--- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
++++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
+@@ -137,8 +137,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+     private Win32AppWorkarounds win32AppWorkarounds;
+     private String screenEffectProfile;
+ 
++    private static volatile boolean running = false;
++
++    public static boolean isRunning() {
++        return running;
++    }
++
+     @Override
+     public void onCreate(Bundle savedInstanceState) {
++        running = true;
+         AppUtils.setActivityTheme(this);
+         super.onCreate(savedInstanceState);
+         AppUtils.hideSystemUI(this);
+@@ -341,6 +348,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+ 
+     @Override
+     protected void onDestroy() {
++        running = false;
+         winHandler.stop();
+         if (environment != null) environment.stopEnvironmentComponents();
+         ForegroundService.stopSession(this);
+diff --git a/app/src/main/java/com/winlator/core/WineUtils.java b/app/src/main/java/com/winlator/core/WineUtils.java
+index 131d341..1945865 100644
+--- a/app/src/main/java/com/winlator/core/WineUtils.java
++++ b/app/src/main/java/com/winlator/core/WineUtils.java
+@@ -248,11 +248,13 @@ public abstract class WineUtils {
+         String dosPath = "";
+         String driveLetter = "";
+ 
++        int matchLength = 0;
+         for (Drive drive : container.drivesIterator()) {
+-            if (unixPath.startsWith(drive.path)) {
++            String drivePath = StringUtils.removeEndSlash(drive.path);
++            if ((unixPath.equals(drivePath) || unixPath.startsWith(drivePath+"/")) && drivePath.length() > matchLength) {
++                matchLength = drivePath.length();
+                 driveLetter = drive.letter+":";
+-                dosPath = unixPath.substring(drive.path.length()).replace("/", "\\");
+-                break;
++                dosPath = unixPath.substring(drivePath.length()).replace("/", "\\");
+             }
+         }
+ 
+diff --git a/app/src/main/java/com/winlator/services/ForegroundService.java b/app/src/main/java/com/winlator/services/ForegroundService.java
+index 0940581..27b2396 100644
+--- a/app/src/main/java/com/winlator/services/ForegroundService.java
++++ b/app/src/main/java/com/winlator/services/ForegroundService.java
+@@ -279,7 +279,7 @@ public class ForegroundService extends Service {
+ 
+         Notification n = notificationUtils.createForegroundNotification(
+                 getNotificationContent(),
+-                "Winlator",
++                "Desktop Bridge",
+                 XServerDisplayActivity.class, // Service class for the 'Exit' action
+                 null, // Exit action here, not used because might cause issues
+                 targetActivity // Activity class for the 'Open' (notification tap) action
+@@ -371,7 +371,7 @@ public class ForegroundService extends Service {
+     @NonNull
+     private static String getNotificationContent() {
+         ForegroundService svc = instance;
+-        if (svc == null) return "Winlator is running in the background";
++        if (svc == null) return "Desktop Bridge is running in the background";
+ 
+         if (sessionActive.get()) {
+             return isSessionInBackground && (isDeviceLocked() || !isInPictureInPictureMode())
+diff --git a/app/src/main/java/com/winlator/services/NotificationUtils.java b/app/src/main/java/com/winlator/services/NotificationUtils.java
+index c3f422c..11b694a 100644
+--- a/app/src/main/java/com/winlator/services/NotificationUtils.java
++++ b/app/src/main/java/com/winlator/services/NotificationUtils.java
+@@ -13,7 +13,7 @@ import java.lang.ref.WeakReference;
+ 
+ public class NotificationUtils {
+     private static final String CHANNEL_ID = "winlator_foreground_service";
+-    private static final String CHANNEL_NAME = "Winlator Foreground Service";
++    private static final String CHANNEL_NAME = "Desktop Bridge Foreground Service";
+ 
+     private final Context context;
+     private final NotificationManager notificationManager;
+@@ -163,7 +163,7 @@ public class NotificationUtils {
+                 CHANNEL_ID,
+                 CHANNEL_NAME,
+                 NotificationManager.IMPORTANCE_LOW,
+-                "Allows to display Winlator foreground notifications"
++                "Allows to display Desktop Bridge foreground notifications"
+         );
+     }
+ 
+diff --git a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
+index 08fbf80..afcb590 100644
+--- a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
++++ b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
+@@ -44,7 +44,11 @@ public abstract class RootFSInstaller {
+         }
+     }
+ 
+-    public static void install(final MainActivity activity) {
++    public static void install(final AppCompatActivity activity) {
++        install(activity, null);
++    }
++
++    public static void install(final AppCompatActivity activity, final Runnable onSuccess) {
+         AppUtils.keepScreenOn(activity);
+         RootFS rootFS = RootFS.find(activity);
+         final File rootDir = rootFS.getRootDir();
+@@ -74,12 +78,18 @@ public abstract class RootFSInstaller {
+             else AppUtils.showToast(activity, R.string.unable_to_install_system_files);
+ 
+             dialog.closeOnUiThread();
++            if (success && onSuccess != null) activity.runOnUiThread(onSuccess);
++            else if (!success && onSuccess != null) activity.runOnUiThread(activity::finish);
+         });
+     }
+ 
++    public static boolean isInstallNeeded(Context context) {
++        RootFS rootFS = RootFS.find(context);
++        return !rootFS.isValid() || rootFS.getVersion() < LATEST_VERSION;
++    }
++
+     public static void installIfNeeded(final MainActivity activity) {
+-        RootFS rootFS = RootFS.find(activity);
+-        if (!rootFS.isValid() || rootFS.getVersion() < LATEST_VERSION) install(activity);
++        if (isInstallNeeded(activity)) install(activity);
+     }
+ 
+     private static void clearOptDir(File optDir) {
+diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
+index e2d342c..c760493 100644
+--- a/app/src/main/res/values-pt/strings.xml
++++ b/app/src/main/res/values-pt/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Winlator</string>
++    <string name="app_name">Desktop Bridge</string>
+     <string name="run">Executar</string>
+     <string name="edit">Editar</string>
+     <string name="remove">Remover</string>
+@@ -292,10 +292,10 @@
+     <string name="full">Completo</string>
+     <string name="renderer">Renderizador</string>
+     <string name="default_no_override">Padrão (Sem sobrescrita)</string>
+-    <string name="fgs_notification_channel_desc">Mantém o Winlator em execução em segundo plano para que uma sessão do Wine não seja interrompida pelo gerenciamento de processos em segundo plano do Android.</string>
++    <string name="fgs_notification_channel_desc">Mantém o Desktop Bridge em execução em segundo plano para que uma sessão do Wine não seja interrompida pelo gerenciamento de processos em segundo plano do Android.</string>
+     <string name="fgs_notification_content_container_background">A sessão do container está pausada em segundo plano</string>
+     <string name="fgs_notification_content_container_foreground">Há uma sessão de container em execução</string>
+-    <string name="fgs_notification_content_else">O Winlator está executando em segundo plano</string>
++    <string name="fgs_notification_content_else">O Desktop Bridge está executando em segundo plano</string>
+     <string name="enable_background_wakelock">Ativar wakelock quando o dispositivo está bloqueado</string>
+     <string name="save_mem_on_run_from_steam">Economize memória ao executar a partir do Steam</string>
+     <string name="present_mode">Modo de Apresentação</string>
+diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
+index 3475814..5222726 100644
+--- a/app/src/main/res/values-ru/strings.xml
++++ b/app/src/main/res/values-ru/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Winlator</string>
++    <string name="app_name">Desktop Bridge</string>
+     <string name="run">Запустить</string>
+     <string name="edit">Редактировать</string>
+     <string name="remove">Удалить</string>
+@@ -292,10 +292,10 @@
+     <string name="full">Полный</string>
+     <string name="renderer">Рендерер</string>
+     <string name="default_no_override">Стандартный (без замены)</string>
+-    <string name="fgs_notification_channel_desc">Поддерживает работу Winlator в фоновом режиме, чтобы приостановленная сессия Wine не прерывалась управлением фоновыми процессами Android.</string>
++    <string name="fgs_notification_channel_desc">Поддерживает работу Desktop Bridge в фоновом режиме, чтобы приостановленная сессия Wine не прерывалась управлением фоновыми процессами Android.</string>
+     <string name="fgs_notification_content_container_background">Сессия контейнера приостановлена в фоновом режиме</string>
+     <string name="fgs_notification_content_container_foreground">Запущен контейнерный сеанс</string>
+-    <string name="fgs_notification_content_else">Winlator работает в фоновом режиме</string>
++    <string name="fgs_notification_content_else">Desktop Bridge работает в фоновом режиме</string>
+     <string name="enable_background_wakelock">Включить wakelock, когда устройство заблокировано</string>
+     <string name="save_mem_on_run_from_steam">Экономия памяти при запуске из Steam</string>
+     <string name="present_mode">Режим презентации</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 7470b18..3dbcb31 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Winlator</string>
++    <string name="app_name">Desktop Bridge</string>
+     <string name="run">Run</string>
+     <string name="edit">Edit</string>
+     <string name="remove">Remove</string>
+@@ -353,10 +353,19 @@
+     <string name="ddraw_wrapper" translatable="false">DDraw Wrapper</string>
+     <string name="renderer">Renderer</string>
+     <string name="default_no_override">Default (No override)</string>
+-    <string name="fgs_notification_channel_desc">Keeps Winlator running in the background so a wine session is not interrupted by Android\'s background process management.</string>
++    <string name="fgs_notification_channel_desc">Keeps Desktop Bridge running in the background so a wine session is not interrupted by Android\'s background process management.</string>
+     <string name="fgs_notification_content_container_background">A container session is running in the background</string>
+     <string name="fgs_notification_content_container_foreground">There is a container session running</string>
+-    <string name="fgs_notification_content_else">Winlator is running in the background</string>
++    <string name="fgs_notification_content_else">Desktop Bridge is running in the background</string>
+     <string name="save_mem_on_run_from_steam">Save memory on run from Steam</string>
+     <string name="present_mode">Present Mode</string>
++    <string name="exe_open_label">Run with Desktop Bridge</string>
++    <string name="exe_open_title">Run %1$s?</string>
++    <string name="exe_open_run">Run</string>
++    <string name="exe_open_copy">Copy and continue</string>
++    <string name="exe_open_copy_warning">The original location of this file is not accessible. Only this file will be copied to Download/Desktop-Bridge-Opened. Programs that need other files next to them will not work.</string>
++    <string name="exe_open_unsupported">Only .exe, .msi and .bat files can be opened</string>
++    <string name="exe_open_failed">Unable to open this file</string>
++    <string name="exe_open_no_drive">No free drive letter in this container</string>
++    <string name="exe_open_session_running">Exit the running container first</string>
+ </resources>
