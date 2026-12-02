@@ -17,6 +17,13 @@ Tap a `.exe`, `.msi` or `.bat` in a file manager, choose **Run with Desktop Brid
   (a base64 Android debug keystore, alias `androiddebugkey`, passwords `android`). Without it, installing a newer
   build means uninstalling the old one. Keep that keystore private.
 
+## Screen orientation
+- Programs follow how you hold the phone.
+- Started upright, the Windows desktop is tall (width and height swapped). Started sideways, it is wide.
+- The desktop size is fixed while a program runs. Rotating afterwards scales it with black bars; exit and reopen to resize.
+- Some games may not accept a tall desktop; start those sideways.
+- On-screen controls move with the screen and are smaller when upright.
+
 ## What happens when you open a file
 - First run: asks for storage access and installs Winlator's system files.
 - No container: creates one named "Default". Several containers: you pick one.

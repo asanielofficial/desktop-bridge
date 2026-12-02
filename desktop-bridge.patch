@@ -1,8 +1,8 @@
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 1262c0d..fd4c78f 100644
+index 1262c0d..38c94c3 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -35,6 +35,93 @@
+@@ -35,13 +35,100 @@
              </intent-filter>
          </activity>
  
@@ -96,6 +96,14 @@ index 1262c0d..fd4c78f 100644
          <activity android:name="com.winlator.XServerDisplayActivity"
              android:exported="false"
              android:theme="@style/AppThemeFullscreenDark"
+             android:supportsPictureInPicture="true"
+             android:launchMode="singleTask"
+             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation"
+-            android:screenOrientation="sensorLandscape" />
++            android:screenOrientation="sensor" />
+ 
+         <activity android:name="com.winlator.ControlsEditorActivity"
+             android:exported="false"
 diff --git a/app/src/main/java/com/winlator/ExeOpenActivity.java b/app/src/main/java/com/winlator/ExeOpenActivity.java
 new file mode 100644
 index 0000000..321a187
@@ -414,7 +422,7 @@ index 0000000..321a187
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..242266e 100644
+index 18acd68..b62bbfd 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -137,8 +137,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -433,7 +441,15 @@ index 18acd68..242266e 100644
          AppUtils.setActivityTheme(this);
          super.onCreate(savedInstanceState);
          AppUtils.hideSystemUI(this);
-@@ -341,6 +348,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -233,6 +240,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+         preloaderDialog.show(R.string.starting_up);
+ 
+         inputControlsManager = new InputControlsManager(this);
++        if (!isGenerateWineprefix()) screenInfo = matchOrientation(screenInfo);
+         xServer = new XServer(this, screenInfo);
+         xServer.setWinHandler(winHandler);
+         final boolean[] flags = {false, shortcut != null || getIntent().hasExtra("exec_path")};
+@@ -341,6 +349,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      @Override
      protected void onDestroy() {
@@ -441,6 +457,36 @@ index 18acd68..242266e 100644
          winHandler.stop();
          if (environment != null) environment.stopEnvironmentComponents();
          ForegroundService.stopSession(this);
+@@ -404,7 +413,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+                 break;
+             case R.id.menu_item_pip_mode:
+                 PictureInPictureParams pipParams = (new PictureInPictureParams.Builder())
+-                    .setAspectRatio(screenInfo.aspectRatio())
++                    .setAspectRatio(pipAspectRatio())
+                     .build();
+                 enterPictureInPictureMode(pipParams);
+                 drawerLayout.closeDrawers();
+@@ -1035,6 +1044,20 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+         this.screenInfo = screenInfo;
+     }
+ 
++    /** Started upright: use a tall desktop. The size then stays fixed until the program exits. */
++    private ScreenInfo matchOrientation(ScreenInfo info) {
++        boolean portrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
++        return portrait && info.width > info.height ? new ScreenInfo(info.height, info.width) : info;
++    }
++
++    /** Android rejects picture-in-picture ratios beyond 2.39:1 in either direction. */
++    private android.util.Rational pipAspectRatio() {
++        float ratio = (float)screenInfo.width / screenInfo.height;
++        if (ratio < 100.0f / 239) return new android.util.Rational(100, 239);
++        if (ratio > 239.0f / 100) return new android.util.Rational(239, 100);
++        return screenInfo.aspectRatio();
++    }
++
+     private ScreenInfo resolveScreenInfo(String value) {
+         if (!value.equals("native")) return new ScreenInfo(value);
+ 
 diff --git a/app/src/main/java/com/winlator/core/WineUtils.java b/app/src/main/java/com/winlator/core/WineUtils.java
 index 131d341..1945865 100644
 --- a/app/src/main/java/com/winlator/core/WineUtils.java
@@ -462,6 +508,49 @@ index 131d341..1945865 100644
              }
          }
  
+diff --git a/app/src/main/java/com/winlator/renderer/EffectComposer.java b/app/src/main/java/com/winlator/renderer/EffectComposer.java
+index 79ea768..ec09e34 100644
+--- a/app/src/main/java/com/winlator/renderer/EffectComposer.java
++++ b/app/src/main/java/com/winlator/renderer/EffectComposer.java
+@@ -59,7 +59,19 @@ public class EffectComposer {
+         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
+     }
+ 
++    private int bufferWidth;
++    private int bufferHeight;
++
+     private void initBuffers() {
++        if (bufferWidth != renderer.surfaceWidth || bufferHeight != renderer.surfaceHeight) {
++            if (readBuffer != null) readBuffer.release();
++            if (writeBuffer != null) writeBuffer.release();
++            readBuffer = null;
++            writeBuffer = null;
++            bufferWidth = renderer.surfaceWidth;
++            bufferHeight = renderer.surfaceHeight;
++        }
++
+         if (readBuffer == null) {
+             readBuffer = new RenderTarget();
+             readBuffer.allocateFramebuffer(renderer.surfaceWidth, renderer.surfaceHeight);
+diff --git a/app/src/main/java/com/winlator/renderer/RenderTarget.java b/app/src/main/java/com/winlator/renderer/RenderTarget.java
+index b4a998c..ebc8f81 100644
+--- a/app/src/main/java/com/winlator/renderer/RenderTarget.java
++++ b/app/src/main/java/com/winlator/renderer/RenderTarget.java
+@@ -31,6 +31,14 @@ public class RenderTarget extends Texture {
+         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+     }
+ 
++    public void release() {
++        if (framebuffer != 0) {
++            GLES20.glDeleteFramebuffers(1, new int[]{framebuffer}, 0);
++            framebuffer = 0;
++        }
++        destroy();
++    }
++
+     public int getFramebuffer() {
+         return framebuffer;
+     }
 diff --git a/app/src/main/java/com/winlator/services/ForegroundService.java b/app/src/main/java/com/winlator/services/ForegroundService.java
 index 0940581..27b2396 100644
 --- a/app/src/main/java/com/winlator/services/ForegroundService.java
@@ -506,6 +595,36 @@ index c3f422c..11b694a 100644
          );
      }
  
+diff --git a/app/src/main/java/com/winlator/widget/InputControlsView.java b/app/src/main/java/com/winlator/widget/InputControlsView.java
+index c9e7090..9132a7b 100755
+--- a/app/src/main/java/com/winlator/widget/InputControlsView.java
++++ b/app/src/main/java/com/winlator/widget/InputControlsView.java
+@@ -47,6 +47,9 @@ public class InputControlsView extends View {
+     private boolean moveCursor = false;
+     private boolean moveElement = false;
+     private int snappingSize;
++    private ControlsProfile loadedProfile;
++    private int loadedWidth;
++    private int loadedHeight;
+     private float startX;
+     private float startY;
+     private float offsetX;
+@@ -109,7 +112,14 @@ public class InputControlsView extends View {
+         }
+ 
+         if (profile != null) {
+-            if (!profile.isElementsLoaded()) profile.loadElements(this);
++            // Element positions are relative to the view size, so reload them after a rotation
++            boolean layoutChanged = !editMode && (profile != loadedProfile || width != loadedWidth || height != loadedHeight);
++            if (layoutChanged || !profile.isElementsLoaded()) {
++                profile.loadElements(this);
++                loadedProfile = profile;
++                loadedWidth = width;
++                loadedHeight = height;
++            }
+             List<ControlElement> elements = profile.getElements();
+             if (touchpadView != null && elements.isEmpty()) touchpadView.setPointerButtonRightEnabled(true);
+             if (showTouchscreenControls) for (ControlElement element : elements) element.draw(canvas);
 diff --git a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
 index 08fbf80..afcb590 100644
 --- a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
