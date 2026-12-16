@@ -27,10 +27,11 @@ Tap a `.exe`, `.msi` or `.bat` in a file manager, choose **Run with Desktop Brid
 - On-screen controls move with the screen and are smaller when upright.
 
 ## Look
-Themed with [Classic-Look](https://github.com/asanielofficial/Classic-Look): Classic, Luna and Aero, each light or dark, in seven colors.
+Themed with [Classic-Look](https://github.com/asanielofficial/Classic-Look): Bevel, Gel and Glass, each light or dark, in seven colors.
 - Change it from the top-right menu (**Theme**, **Color**, **Dark Mode**, **Preferences…**), from Settings, or with Ctrl+, / Cmd+, on a keyboard.
 - The Windows desktop inside a container takes the same colors the next time it starts. Your wallpaper is kept.
-- The theme files are in `app/classic-look/`. After editing `themes.json`, run `generate.py`, then `drawables.py`.
+- The theme files are in `app/classic-look/`. After editing `themes.json`, run `generate.py`, then `drawables.py`. Saved choices from the old names (classic, luna, aero) carry over.
+- Gloss, glow, selection and title effects follow Classic-Look's `effects`. Not drawn: the diagonal glass reflections on title bars, inactive-window selection colors, and custom per-theme effects.
 
 ## Containers
 - **Balanced**, **Performance** and **Compatibility** buttons in the container editor fill in screen size, Box64 preset,
